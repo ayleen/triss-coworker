@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.8] — 2026-12-13
+
+### Security
+
+- Update the CLI dependency lockfile to use patched releases of `minimatch`,
+  `cross-spawn`, and `css-what` (#187).
+- Patch the documentation site's build dependencies, including `wrangler`
+  and its WebSocket dependency, plus `cross-spawn` and `css-what` (#187).
+
+### Changed
+
+- Align the companion package `triss-dsh-provider-bundle` at 0.44.8.
+
+### Artifact integrity (0.44.8)
+
+- `triss-dsh-provider-bundle-0.44.8.tgz` — sha256
+  `ba26a45b19edcd57343851543bd0e1c94461db0b81947829c498be48fd79baf1`
+  — `sha512-zvillyoa2JiJha6usoSXjYVf1Nc64exPJcgGqS+LLjaRFbwKMioT+dnnUVsv/mp3tVkt+4PWOkdSgJg+lhW4xg==`
+  (computed with npm 11.6.2).
+
 ## [0.44.7] — 2026-11-25
 
 ### Changed
@@ -2160,7 +2180,8 @@ pre-0.42 release after migration.
 
 - Initial release of `triss-coworker`.
 
-[Unreleased]: https://github.com/ayleen/triss-coworker/compare/v0.44.7...HEAD
+[Unreleased]: https://github.com/ayleen/triss-coworker/compare/v0.44.8...HEAD
+[0.44.8]: https://github.com/ayleen/triss-coworker/compare/v0.44.7...v0.44.8
 [0.44.7]: https://github.com/ayleen/triss-coworker/compare/v0.44.6...v0.44.7
 [0.44.6]: https://github.com/ayleen/triss-coworker/compare/v0.44.5...v0.44.6
 [0.43.0]: https://github.com/ayleen/triss-coworker/compare/v0.42.0...v0.43.0
