@@ -38,10 +38,13 @@
     "parse5": "8.0.1",
     "png-to-ico": "^3.0.2",
     "typescript": "^5.5.0",
-    "wrangler": "4.156.0"
+    "wrangler": "4.172.1"
   },
   "overrides": {
     "sharp": "^0.35.4",
-    "picomatch": "npm:@ryotsu/picomatch@4.0.7-a"
+    "picomatch": "npm:@ryotsu/picomatch@4.0.7-a",
+    "svgo": {
+      "css-what": "8.1.0"
+    }
   }
 }
