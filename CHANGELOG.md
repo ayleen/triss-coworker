@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.9] — 2026-12-14
+
+### Fixed
+
+- Correct direct DeepSeek Flash estimates in the CLI using the September
+  tariff, weekday peak hours and published Chinese holidays. Count reported
+  cache hits in both streamed and non-streamed responses without applying
+  DeepSeek rates to reseller or custom routes (#189).
+- Update the website calculator to use current Flash off-peak rates (#189).
+
+### Changed
+
+- Align the companion package `triss-dsh-provider-bundle` at 0.44.9.
+
+### Artifact integrity (0.44.9)
+
+- `triss-dsh-provider-bundle-0.44.9.tgz` — sha256
+  `e12df182601463672002647ce24ce9c613a3a07fb259686ed487a7e153a1aece`
+  — `sha512-D55zow4GE7VDH6At3Qj9oLppVNysvnLw6lfuPWKeWEPXsPLDIdofyBissimhVL8zssnRKrIMQRbjIm1SItVzYQ==`
+  (computed with npm 11.6.2).
+
 ## [0.44.8] — 2026-12-13
 
 ### Security
@@ -2180,7 +2201,8 @@ pre-0.42 release after migration.
 
 - Initial release of `triss-coworker`.
 
-[Unreleased]: https://github.com/ayleen/triss-coworker/compare/v0.44.8...HEAD
+[Unreleased]: https://github.com/ayleen/triss-coworker/compare/v0.44.9...HEAD
+[0.44.9]: https://github.com/ayleen/triss-coworker/compare/v0.44.8...v0.44.9
 [0.44.8]: https://github.com/ayleen/triss-coworker/compare/v0.44.7...v0.44.8
 [0.44.7]: https://github.com/ayleen/triss-coworker/compare/v0.44.6...v0.44.7
 [0.44.6]: https://github.com/ayleen/triss-coworker/compare/v0.44.5...v0.44.6
