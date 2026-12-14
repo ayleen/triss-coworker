@@ -80,10 +80,12 @@ test('direct Flash CLI usage estimates official traffic without repricing a cust
     import('../src/model-runtime.js'),
     import('../src/provider-config.js'),
   ]);
-  const run = async (endpoint, { stream = false, mismatch = false } = {}) => {
+  const run = async (endpoint, { stream = false, mismatch = false, cacheField = 'explicit' } = {}) => {
     const usage = {
       prompt_tokens: 1000, completion_tokens: 100,
-      prompt_cache_hit_tokens: 200, prompt_cache_miss_tokens: mismatch ? 700 : 800,
+      prompt_cache_miss_tokens: mismatch ? 700 : 800,
+      ...(cacheField === 'nested' ? { prompt_tokens_details: { cached_tokens: 200 } }
+        : cacheField === 'top' ? { cached_tokens: 200 } : { prompt_cache_hit_tokens: 200 }),
     };
     const snapshot = createProviderConfigSnapshot({
       files: [],
@@ -125,7 +127,10 @@ test('direct Flash CLI usage estimates official traffic without repricing a cust
       assert.equal(direct.cost.source, 'estimated');
       assert.ok(Math.abs(direct.cost.total_usd - 0.0001806) < 1e-12);
     }
-    assert.equal((await run(host, { mismatch: true })).cost.total_usd, null);
+    for (const cacheField of ['explicit', 'nested', 'top']) {
+      assert.equal((await run(host, { mismatch: true, cacheField })).cost.total_usd, null);
+      assert.ok(Math.abs((await run(host, { cacheField })).cost.total_usd - 0.0001806) < 1e-12);
+    }
     assert.equal((await run('https://api.deepseek.com.example.test/v1')).cost.total_usd, null);
     assert.equal((await run('https://api.deepseek.com:444/v1')).cost.total_usd, null);
     process.env[override] = '0.001,0.002,0.003';

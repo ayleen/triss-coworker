@@ -127,7 +127,9 @@ function usageFrom(raw, route) {
     const { tokens, warnings } = normalizeApiUsage({ usage: raw });
     // An inconsistent split must not turn into a complete price estimate by
     // subtracting its cache-hit half from the total as if both were valid.
-    cacheReadTokens = warnings.length ? null : tokens.cache_read;
+    const splitMismatch = tokens.input_total !== null && tokens.input_uncached !== null
+      && tokens.cache_read !== null && tokens.input_uncached + tokens.cache_read !== tokens.input_total;
+    cacheReadTokens = warnings.length || splitMismatch ? null : tokens.cache_read;
   }
   return {
     inputTokens: raw.prompt_tokens,

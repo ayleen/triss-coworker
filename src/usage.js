@@ -221,7 +221,7 @@ export function priceFor(billingModel, timestamp = undefined) {
   // account for a plan model if their contract changes elsewhere.
   if (bare.startsWith('zai/')) return { ...CODING_PLAN_PRICE };
   if (bare.startsWith('kimi-for-coding/')) return { ...CODING_PLAN_PRICE };
-  const deepSeekPrice = deepSeekPriceFor(bare, timestamp);
+  const deepSeekPrice = deepSeekPriceFor(String(billingModel), timestamp);
   if (deepSeekPrice) return deepSeekPrice;
   const row = DEFAULT_PRICES[bare];
   // No built-in row carries a cache-write rate — that would silently expire.

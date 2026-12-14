@@ -43,7 +43,8 @@ uses those rates only on the official HTTPS DeepSeek API origin. It keeps the
 original billing key and uses the cache-hit counts reported by DeepSeek.
 Explicit model price overrides still take precedence.
 The website calculator uses current off-peak rates throughout; this is an
-estimate, not a bill or a recalculation of previously recorded costs.
+estimate, not a bill or a recalculation of previously recorded costs. This
+Flash update does not change CLI Pro tariff behavior.
 
 ## Record schema (`schema_version: 2`)
 

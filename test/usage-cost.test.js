@@ -55,7 +55,8 @@ test('Flash switches rate and eligibility at the exact September cutoff', () => 
     assert.deepEqual(fields(priceFor(model, '2026-09-10T04:00:00Z')), current);
   }
   for (const model of ['opencode-go/deepseek-flash', 'opencode-zen/deepseek-v4-flash-vision-exp',
-    'openai-compatible/deepseek-flash', 'deepseek-flash-free']) {
+    'openai-compatible/deepseek-flash', 'deepseek-flash-free', 'moonshot/deepseek-flash',
+    'moonshot/deepseek-v4-flash', 'moonshot/deepseek-v4-flash-vision-exp']) {
     assert.equal(priceFor(model, '2026-12-14T07:00:00Z'), null);
   }
 });
