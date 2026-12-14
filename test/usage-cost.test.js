@@ -22,9 +22,9 @@ function close(a, b, eps = 1e-12) {
 
 test('priceFor returns the DeepSeek flash row in USD per token with a null cache_write rate', () => {
   const p = priceFor('deepseek-v4-flash');
-  close(p.input_uncached, 0.22e-6);
-  close(p.cache_read, 0.007e-6);
-  close(p.output, 0.66e-6);
+  close(p.input_uncached, 0.15e-6);
+  close(p.cache_read, 0.003e-6);
+  close(p.output, 0.60e-6);
   assert.equal(p.cache_write, null);
 });
 
@@ -43,6 +43,47 @@ test('DeepSeek pricing switches from the historical fixed row at the published c
     close(after.cache_read, current[1]);
     close(after.output, current[2]);
   }
+});
+
+test('Flash switches rate and eligibility at the exact September cutoff', () => {
+  const old = [0.44e-6, 0.014e-6, 1.32e-6];
+  const current = [0.15e-6, 0.003e-6, 0.60e-6];
+  const fields = ({ input_uncached, cache_read, output }) => [input_uncached, cache_read, output];
+  assert.deepEqual(fields(priceFor('deepseek-v4-flash', '2026-09-10T03:59:59.999Z')), old);
+  assert.equal(priceFor('deepseek-flash', '2026-09-10T03:59:59.999Z'), null);
+  for (const model of ['deepseek-flash', 'deepseek-v4-flash', 'deepseek-v4-flash-vision-exp']) {
+    assert.deepEqual(fields(priceFor(model, '2026-09-10T04:00:00Z')), current);
+  }
+  for (const model of ['opencode-go/deepseek-flash', 'opencode-zen/deepseek-v4-flash-vision-exp',
+    'openai-compatible/deepseek-flash', 'deepseek-flash-free']) {
+    assert.equal(priceFor(model, '2026-12-14T07:00:00Z'), null);
+  }
+});
+
+test('current Flash peak windows exclude weekends and published Chinese public holidays', () => {
+  for (const [timestamp, rate] of [
+    ['2026-08-22T07:00:00Z', 0.44e-6], // August card did not exclude weekends.
+    ['2026-12-12T07:00:00Z', 0.15e-6],
+    ['2026-12-13T07:00:00Z', 0.15e-6],
+    ['2026-12-14T00:59:59.999Z', 0.15e-6],
+    ['2026-12-14T01:00:00Z', 0.30e-6],
+    ['2026-12-14T03:59:59.999Z', 0.30e-6],
+    ['2026-12-14T04:00:00Z', 0.15e-6],
+    ['2026-12-14T06:00:00Z', 0.30e-6],
+    ['2026-12-14T10:00:00Z', 0.15e-6],
+    ['2026-09-25T07:00:00Z', 0.15e-6], // Mid-Autumn Friday.
+    ['2026-10-07T07:00:00Z', 0.15e-6], // National Day holiday ends Wednesday.
+    ['2026-10-08T07:00:00Z', 0.30e-6],
+    ['2026-10-10T07:00:00Z', 0.15e-6], // Make-up workday is still Saturday.
+    ['2027-01-01T07:00:00Z', 0.15e-6],
+    ['2027-06-09T07:00:00Z', 0.15e-6],
+    ['2027-06-10T07:00:00Z', 0.30e-6],
+  ]) {
+    close(priceFor('deepseek-v4-flash', timestamp).input_uncached, rate);
+  }
+  const pro = priceFor('deepseek-v4-pro', '2026-12-14T07:00:00Z');
+  assert.deepEqual(pro, { input_uncached: 1.32e-6, cache_read: 0.044e-6,
+    cache_write: null, output: 3.96e-6 });
 });
 
 test('DeepSeek historical prices are fixed even during a future peak-window hour', () => {
@@ -201,9 +242,9 @@ test('a malformed TRISS_PRICE override is ignored and the built-in row is used',
   process.env.TRISS_PRICE_DEEPSEEK_V4_FLASH = 'abc,def';
   try {
     const p = priceFor('deepseek-v4-flash');
-    close(p.input_uncached, 0.22e-6);
-    close(p.cache_read, 0.007e-6);
-    close(p.output, 0.66e-6);
+    close(p.input_uncached, 0.15e-6);
+    close(p.cache_read, 0.003e-6);
+    close(p.output, 0.60e-6);
     assert.equal(p.cache_write, null);
   } finally {
     if (before === undefined) delete process.env.TRISS_PRICE_DEEPSEEK_V4_FLASH;
@@ -225,9 +266,9 @@ test('a blank field in a TRISS_PRICE override is rejected and the built-in row i
       'an override with a blank field must not answer for the model',
     );
     // Falls back to the built-in deepseek-v4-flash row, cache_read intact.
-    close(p.input_uncached, 0.22e-6);
-    close(p.cache_read, 0.007e-6);
-    close(p.output, 0.66e-6);
+    close(p.input_uncached, 0.15e-6);
+    close(p.cache_read, 0.003e-6);
+    close(p.output, 0.60e-6);
     assert.equal(p.cache_write, null);
   } finally {
     if (before === undefined) delete process.env.TRISS_PRICE_DEEPSEEK_V4_FLASH;
@@ -241,7 +282,7 @@ test('whitespace-only override fields are rejected the same way', () => {
   try {
     const p = priceFor('deepseek-v4-flash');
     assert.equal(priceIsOverride('deepseek-v4-flash'), false);
-    close(p.cache_read, 0.007e-6);
+    close(p.cache_read, 0.003e-6);
   } finally {
     if (before === undefined) delete process.env.TRISS_PRICE_DEEPSEEK_V4_FLASH;
     else process.env.TRISS_PRICE_DEEPSEEK_V4_FLASH = before;
@@ -278,10 +319,10 @@ test('a complete DeepSeek PAYG component estimate sums the priced components', (
       output_total: 100,
     },
   });
-  close(c.input_uncached_usd, 800 * 0.22e-6);
-  close(c.cache_read_usd, 200 * 0.007e-6);
-  close(c.output_total_usd, 100 * 0.66e-6);
-  close(c.total_usd, 800 * 0.22e-6 + 200 * 0.007e-6 + 100 * 0.66e-6);
+  close(c.input_uncached_usd, 800 * 0.15e-6);
+  close(c.cache_read_usd, 200 * 0.003e-6);
+  close(c.output_total_usd, 100 * 0.60e-6);
+  close(c.total_usd, 800 * 0.15e-6 + 200 * 0.003e-6 + 100 * 0.60e-6);
   assert.equal(c.source, 'estimated');
   assert.equal(c.complete, true);
   assert.deepEqual(c.unknown_components, []);

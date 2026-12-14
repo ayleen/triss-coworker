@@ -15,20 +15,17 @@ export const ANTHROPIC = {
 };
 
 export const DEEPSEEK = {
-  // Effective 2026-08-16 16:00 UTC. Official announcement and immutable card:
-  // https://api-docs.deepseek.com/news/news260813
-  // https://api-docs.deepseek.com/img/v4_260813_price_en.png
-  // Peak 01:00–04:00 and 06:00–10:00 UTC, off-peak 50% off. Calculator uses off-peak (17h/day) as default; peak is 2×.
-  standard: { input: 0.22, cache: 0.007, output: 0.66 },
+  // Off-peak calculator defaults; the direct API's peak rates are 2×.
+  standard: { input: 0.15, cache: 0.003, output: 0.60 },
   advanced: { input: 0.66, cache: 0.022, output: 1.98 },
-  standardPeak: { input: 0.44, cache: 0.014, output: 1.32 },
+  standardPeak: { input: 0.30, cache: 0.006, output: 1.20 },
   advancedPeak: { input: 1.32, cache: 0.044, output: 3.96 },
 };
 
-export const DEEPSEEK_EFFECTIVE_AT = "2026-08-16T16:00:00.000Z";
+export const DEEPSEEK_EFFECTIVE_AT = "2026-09-10T04:00:00.000Z";
 export const DEEPSEEK_SOURCE = {
-  notice: "https://api-docs.deepseek.com/news/news260813",
-  priceCard: "https://api-docs.deepseek.com/img/v4_260813_price_en.png",
+  notice: "https://api-docs.deepseek.com/news/news260910/",
+  priceCard: "https://api-docs.deepseek.com/img/v4.1_260910_price_en.jpeg",
 };
 
 export function primaryPerReq(model) {

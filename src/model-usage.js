@@ -3,6 +3,7 @@
 
 import { currentCall } from './call-context.js';
 import { logUsage } from './usage.js';
+import { directDeepSeekFlashModel } from './deepseek-flash-route.js';
 
 function tokenRecord(usage = {}, { hasReasoning = false } = {}) {
   const inputTotal = Number.isFinite(usage.inputTokens) ? usage.inputTokens : null;
@@ -40,6 +41,7 @@ export function recordNormalizedUsage(result, resolved, label) {
   return logUsage({
     model: resolved.publicModel,
     billing_model: resolved.route.billingIdentity,
+    directFlashModel: directDeepSeekFlashModel(resolved.route),
     billing_mode: resolved.route.billingMode,
     usage_source: 'api',
     usage_status: complete ? 'complete' : 'partial',

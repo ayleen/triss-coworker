@@ -4,6 +4,8 @@
 import OpenAI from 'openai';
 import { assembleStreamResponse, createExecutionResult } from './result.js';
 import { siblingZaiBaseUrl } from '../zai.js';
+import { directDeepSeekFlashModel } from '../deepseek-flash-route.js';
+import { normalizeApiUsage } from '../usage-schema.js';
 
 const ZAI_ROUTE_STATUSES = new Set([401, 403, 429]);
 let discoveredZaiEndpoint = null;
@@ -118,12 +120,19 @@ function clientFor(route, deps) {
   return createClient({ apiKey, baseURL, maxRetries: 0 });
 }
 
-function usageFrom(raw) {
+function usageFrom(raw, route) {
   if (!raw) return undefined;
+  let cacheReadTokens = raw.prompt_tokens_details?.cached_tokens;
+  if (directDeepSeekFlashModel(route)) {
+    const { tokens, warnings } = normalizeApiUsage({ usage: raw });
+    // An inconsistent split must not turn into a complete price estimate by
+    // subtracting its cache-hit half from the total as if both were valid.
+    cacheReadTokens = warnings.length ? null : tokens.cache_read;
+  }
   return {
     inputTokens: raw.prompt_tokens,
     outputTokens: raw.completion_tokens,
-    cacheReadTokens: raw.prompt_tokens_details?.cached_tokens,
+    cacheReadTokens,
     reasoningTokens: raw.completion_tokens_details?.reasoning_tokens,
     totalTokens: raw.total_tokens,
   };
@@ -152,7 +161,7 @@ export async function executeOpenAIChat(request = {}, deps = {}) {
     text: messageText(message),
     reasoning: typeof message.reasoning_content === 'string' ? message.reasoning_content : '',
     finishReason: choice.finish_reason,
-    usage: usageFrom(response?.usage),
+    usage: usageFrom(response?.usage, request.route),
     rawMetadata: {
       id: response?.id,
       model: response?.model,
@@ -180,7 +189,7 @@ export async function executeOpenAIChatStream(request = {}, deps = {}) {
     text: message.content,
     reasoning: message.reasoning_content || '',
     finishReason: assembled.choices[0].finish_reason,
-    usage: usageFrom(assembled.usage),
+    usage: usageFrom(assembled.usage, request.route),
     rawMetadata: { id: assembled.id, model: assembled.model },
   });
 }

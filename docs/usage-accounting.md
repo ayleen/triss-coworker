@@ -19,6 +19,32 @@ Triss never writes `0` to stand in for "not reported". A cost of `$0.00` and a
 cost of "unknown" are different outcomes, and `triss usage` renders them
 differently.
 
+## Direct DeepSeek Flash estimates
+
+For the direct DeepSeek API, Triss uses the Flash tariff in force at the call
+timestamp. It preserves the fixed tariff before 2026-08-16 16:00 UTC and the
+[August peak/off-peak card](https://api-docs.deepseek.com/img/v4_260813_price_en.png)
+through 2026-09-10 03:59:59.999 UTC. The
+[September Flash card](https://api-docs.deepseek.com/img/v4.1_260910_price_en.jpeg)
+then sets USD 0.15 cache-miss input, USD 0.003 cache-read input, and USD 0.60
+output per million tokens off-peak. Peak is double during 01:00–04:00 and
+06:00–10:00 UTC on Monday through Friday, excluding Chinese public holidays.
+The bundled holiday ranges cover the remainder of 2026 and all of 2027 from
+the State Council calendars. For later years Triss applies the weekday rule
+without an unpublished holiday adjustment. Scheduled make-up workdays on
+weekends remain off-peak. Without a usable timestamp, the price lookup uses the
+current off-peak row.
+
+Since the September change, the direct API names `deepseek-flash`,
+`deepseek-v4-flash` and `deepseek-v4-flash-vision-exp` use the same Flash
+tariff. This does not assign DeepSeek's prices to reseller or custom
+OpenAI-compatible routes. For the direct OpenAI Chat transport, the estimate
+uses those rates only on the official HTTPS DeepSeek API origin. It keeps the
+original billing key and uses the cache-hit counts reported by DeepSeek.
+Explicit model price overrides still take precedence.
+The website calculator uses current off-peak rates throughout; this is an
+estimate, not a bill or a recalculation of previously recorded costs.
+
 ## Record schema (`schema_version: 2`)
 
 One JSONL line per model call. Token counts are integers or `null`; component
