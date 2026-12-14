@@ -92,6 +92,7 @@
     "src/commands/write.js",
     "src/config-defaults.js",
     "src/config.js",
+    "src/deepseek-flash-route.js",
     "src/fixed-kernel-lock.js",
     "src/git.js",
     "src/integrations/_atlassian.js",
