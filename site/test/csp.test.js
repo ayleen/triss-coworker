@@ -57,6 +57,9 @@ test('pricing data islands are valid, self-contained JSON', () => {
   for (const key of ['profile', 'anthropic', 'deepseek', 'defaults']) {
     assert.ok(data[key], `cost island missing ${key}`);
   }
+  assert.deepEqual(data.deepseek.standard, { input: 0.15, cache: 0.003, output: 0.60 });
+  assert.deepEqual(data.deepseek.standardPeak, { input: 0.30, cache: 0.006, output: 1.20 });
+  assert.ok(html.includes('$0.15 / $0.003 / $0.60 per 1M'));
   assert.ok(!m[1].includes('</script'), 'island must not contain a closing script tag');
 });
 

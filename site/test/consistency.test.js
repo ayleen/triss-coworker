@@ -13,6 +13,7 @@ import {
   DEEPSEEK_SOURCE,
   DEFAULTS,
   PROFILE,
+  delegatedPerReq,
 } from "../src/data/pricing.js";
 import { COMMANDS } from "../src/data/commands.js";
 
@@ -24,7 +25,7 @@ test("calculator clients receive the canonical pricing data", () => {
     sonnet: { input: 3, output: 15 },
     opus: { input: 5, output: 25 },
   });
-  assert.deepEqual(DEEPSEEK.standard, { input: 0.22, cache: 0.007, output: 0.66 });
+  assert.deepEqual(DEEPSEEK.standard, { input: 0.15, cache: 0.003, output: 0.60 });
   // The homepage no longer consumes pricing data; the Cost calculator does
   // (its built data island is validated in csp.test.js).
   const costSource = read("src/pages/cost.astro");
@@ -53,8 +54,9 @@ test("website and CLI DeepSeek schedules stay in sync", () => {
     cache: DEEPSEEK.advanced.cache * DEEPSEEK_PRICING.peakMultiplier,
     output: DEEPSEEK.advanced.output * DEEPSEEK_PRICING.peakMultiplier,
   });
-  assert.equal(DEEPSEEK_EFFECTIVE_AT, DEEPSEEK_PRICING.effectiveAt);
-  assert.deepEqual(DEEPSEEK_SOURCE, DEEPSEEK_PRICING.source);
+  assert.equal(DEEPSEEK_EFFECTIVE_AT, DEEPSEEK_PRICING.flashEffectiveAt);
+  assert.deepEqual(DEEPSEEK_SOURCE, DEEPSEEK_PRICING.flashSource);
+  assert.ok(Math.abs(delegatedPerReq('standard', 77) - 0.00385068) < 1e-12);
 });
 
 test("README presents the canonical 0.42 provider migration", () => {

@@ -35,9 +35,9 @@ test('estimateCost applies the right per-token rates', () => {
     cached_tokens: 200,
     completion_tokens: 100,
   });
-  // fresh = 800 * 0.22e-6 + cached = 200 * 0.007e-6 + out = 100 * 0.66e-6
-  // = 0.000176 + 0.0000014 + 0.000066 = 0.0002434
-  assert.ok(Math.abs(cost - 0.0002434) < 1e-9, `unexpected cost ${cost}`);
+  // fresh = 800 * 0.15e-6 + cached = 200 * 0.003e-6 + out = 100 * 0.60e-6
+  // = 0.00012 + 0.0000006 + 0.00006 = 0.0001806
+  assert.ok(Math.abs(cost - 0.0001806) < 1e-9, `unexpected cost ${cost}`);
 });
 
 test('logUsage prices canonical records using the exact timestamp it persists', () => {
@@ -73,6 +73,73 @@ test('logUsage prices canonical records using the exact timestamp it persists', 
   assert.equal(record.ts, fixedTimestamp);
   assert.equal(record.cost.complete, true);
   assert.ok(Math.abs(record.cost.total_usd - (1000 * 0.22e-6 + 100 * 0.66e-6) * 2) < 1e-12);
+});
+
+test('direct Flash CLI usage estimates official traffic without repricing a custom endpoint', async () => {
+  const [{ executeModelTask }, { createProviderConfigSnapshot }] = await Promise.all([
+    import('../src/model-runtime.js'),
+    import('../src/provider-config.js'),
+  ]);
+  const run = async (endpoint, { stream = false, mismatch = false, cacheField = 'explicit' } = {}) => {
+    const usage = {
+      prompt_tokens: 1000, completion_tokens: 100,
+      prompt_cache_miss_tokens: mismatch ? 700 : 800,
+      ...(cacheField === 'nested' ? { prompt_tokens_details: { cached_tokens: 200 } }
+        : cacheField === 'top' ? { cached_tokens: 200 } : { prompt_cache_hit_tokens: 200 }),
+    };
+    const snapshot = createProviderConfigSnapshot({
+      files: [],
+      parentEnv: {
+        TRISS_OPENAI_COMPATIBLE_API_KEY: 'fixture-key',
+        TRISS_OPENAI_COMPATIBLE_BASE_URL: endpoint,
+      },
+    });
+    async function* chunks() {
+      yield { choices: [{ delta: { content: 'ok' } }] };
+      yield { choices: [], usage };
+    }
+    await executeModelTask({
+      task: 'ask', provider: 'openai-compatible', model: 'deepseek-flash', engine: 'direct',
+      input: { messages: [{ role: 'user', content: 'fixture' }], stream },
+    }, {
+      snapshot,
+      transportDeps: {
+        client: { chat: { completions: { create: async () => stream ? chunks() : {
+          choices: [{ message: { content: 'ok' } }], usage,
+        } } } },
+      },
+    });
+    return JSON.parse(readFileSync(join(HOME_DIR, '.cache', 'triss', 'usage.jsonl'), 'utf8').trim().split('\n').at(-1));
+  };
+  const host = 'https://api.deepseek.com/v1';
+  const realDate = globalThis.Date;
+  globalThis.Date = class extends realDate {
+    constructor(...args) { super(...(args.length ? args : ['2026-12-12T07:00:00Z'])); }
+  };
+  const override = 'TRISS_PRICE_OPENAI_COMPATIBLE_DEEPSEEK_FLASH';
+  const inherited = process.env[override];
+  delete process.env[override];
+  try {
+    for (const stream of [false, true]) {
+      const direct = await run(host, { stream });
+      assert.equal(direct.billing_model, 'openai-compatible/deepseek-flash');
+      assert.equal(direct.tokens.cache_read, 200);
+      assert.equal(direct.cost.source, 'estimated');
+      assert.ok(Math.abs(direct.cost.total_usd - 0.0001806) < 1e-12);
+    }
+    for (const cacheField of ['explicit', 'nested', 'top']) {
+      assert.equal((await run(host, { mismatch: true, cacheField })).cost.total_usd, null);
+      assert.ok(Math.abs((await run(host, { cacheField })).cost.total_usd - 0.0001806) < 1e-12);
+    }
+    assert.equal((await run('https://api.deepseek.com.example.test/v1')).cost.total_usd, null);
+    assert.equal((await run('https://api.deepseek.com:444/v1')).cost.total_usd, null);
+    process.env[override] = '0.001,0.002,0.003';
+    assert.ok(Math.abs((await run(host)).cost.total_usd - 1.5) < 1e-12);
+  } finally {
+    globalThis.Date = realDate;
+    if (inherited === undefined) delete process.env[override];
+    else process.env[override] = inherited;
+  }
 });
 
 test('logUsage preserves a caller-provided timestamp with a precomputed estimate', () => {
@@ -144,7 +211,7 @@ test('estimateCost preserves legacy JavaScript arithmetic for malformed flat cou
     },
   ];
   for (const { name, record, expected } of cases) {
-    assert.equal(estimateCost(record), expected, name);
+    assert.equal(estimateCost({ ...record, ts: '2026-08-20T04:00:00Z' }), expected, name);
   }
 });
 

@@ -17,6 +17,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { emptyTokens, normalizeCanonicalTokens, reconcileTokenSide } from './usage-schema.js';
 import { DEFAULT_USAGE_LOG_MAX_BYTES } from './config-defaults.js';
+import { isDeepSeekFlashModel } from './deepseek-flash-route.js';
 
 export const USAGE_FILE = join(homedir(), '.cache', 'triss', 'usage.jsonl');
 
@@ -59,21 +60,43 @@ const CODING_PLAN_PRICE = {
 // Immutable price card: https://api-docs.deepseek.com/img/v4_260813_price_en.png
 export const DEEPSEEK_PRICING = Object.freeze({
   effectiveAt: '2026-08-16T16:00:00.000Z',
+  flashEffectiveAt: '2026-09-10T04:00:00.000Z',
   peakMultiplier: 2,
   peakWindowsUtc: Object.freeze([[1, 4], [6, 10]]),
   legacy: Object.freeze({
     standard: Object.freeze({ input_uncached: 0.14, cache_read: 0.0028, output: 0.28 }),
     advanced: Object.freeze({ input_uncached: 0.435, cache_read: 0.003625, output: 0.87 }),
   }),
+  augustFlash: Object.freeze({ input_uncached: 0.22, cache_read: 0.007, output: 0.66 }),
   offPeak: Object.freeze({
-    standard: Object.freeze({ input_uncached: 0.22, cache_read: 0.007, output: 0.66 }),
+    standard: Object.freeze({ input_uncached: 0.15, cache_read: 0.003, output: 0.60 }),
     advanced: Object.freeze({ input_uncached: 0.66, cache_read: 0.022, output: 1.98 }),
   }),
   source: Object.freeze({
     notice: 'https://api-docs.deepseek.com/news/news260813',
     priceCard: 'https://api-docs.deepseek.com/img/v4_260813_price_en.png',
   }),
+  flashSource: Object.freeze({
+    notice: 'https://api-docs.deepseek.com/news/news260910/',
+    priceCard: 'https://api-docs.deepseek.com/img/v4.1_260910_price_en.jpeg',
+  }),
 });
+
+// The September Flash tariff excludes China's published holiday ranges.
+// Only dates on or after that tariff began are needed for 2026.
+// 2026: https://www.beijing.gov.cn/zhengce/zhengcefagui/202511/t20251104_4258873.html
+// 2027: https://www.gov.cn/zhengce/content/202611/content_7085101.htm
+const CHINESE_HOLIDAYS = [
+  ['2026-09-25', '2026-09-27'],
+  ['2026-10-01', '2026-10-07'],
+  ['2027-01-01', '2027-01-03'],
+  ['2027-02-05', '2027-02-13'],
+  ['2027-04-03', '2027-04-05'],
+  ['2027-05-01', '2027-05-05'],
+  ['2027-06-09', '2027-06-09'],
+  ['2027-09-15', '2027-09-15'],
+  ['2027-10-01', '2027-10-07'],
+];
 
 const DEFAULT_PRICES = {
   // Z.AI pay-as-you-go list prices as of 2026-07-26 (docs.z.ai pricing
@@ -140,9 +163,15 @@ function parseTimestamp(timestamp) {
 // Peak windows are UTC half-open intervals. Explicit TRISS_PRICE_* overrides
 // never pass through this schedule. Missing/invalid timestamps use today's
 // off-peak row, preserving the CLI's longstanding default estimate behavior.
-function isDeepSeekPeak(date) {
+function isDeepSeekPeak(date, currentFlashTariff) {
   const hour = date.getUTCHours();
-  return DEEPSEEK_PRICING.peakWindowsUtc.some(([start, end]) => hour >= start && hour < end);
+  if (!DEEPSEEK_PRICING.peakWindowsUtc.some(([start, end]) => hour >= start && hour < end)) return false;
+  if (!currentFlashTariff) return true;
+  const weekday = date.getUTCDay();
+  if (weekday === 0 || weekday === 6) return false;
+  // In both peak windows the UTC day and the date in China (UTC+8) agree.
+  const day = date.toISOString().slice(0, 10);
+  return !CHINESE_HOLIDAYS.some(([first, last]) => day >= first && day <= last);
 }
 
 // Parse the scientific-notation form directly so this schedule preserves the
@@ -154,13 +183,19 @@ function perMillionToToken(rate) {
 }
 
 function deepSeekPriceFor(bare, timestamp) {
-  const priceClass =
-    bare === 'deepseek-v4-flash' ? 'standard' : bare === 'deepseek-v4-pro' ? 'advanced' : null;
-  if (!priceClass) return null;
+  const isFlash = isDeepSeekFlashModel(bare);
+  if (!isFlash && bare !== 'deepseek-v4-pro') return null;
   const date = parseTimestamp(timestamp);
-  const usesCurrentSchedule = !date || date.getTime() >= Date.parse(DEEPSEEK_PRICING.effectiveAt);
-  const row = usesCurrentSchedule ? DEEPSEEK_PRICING.offPeak[priceClass] : DEEPSEEK_PRICING.legacy[priceClass];
-  const multiplier = usesCurrentSchedule && date && isDeepSeekPeak(date) ? DEEPSEEK_PRICING.peakMultiplier : 1;
+  const hasTimeOfDayPricing = !date || date.getTime() >= Date.parse(DEEPSEEK_PRICING.effectiveAt);
+  const currentFlashTariff = isFlash && (!date || date.getTime() >= Date.parse(DEEPSEEK_PRICING.flashEffectiveAt));
+  // Do not assign today's alias equivalence to earlier model revisions.
+  if (isFlash && !currentFlashTariff && bare !== 'deepseek-v4-flash') return null;
+  const priceClass = isFlash ? 'standard' : 'advanced';
+  const row = !hasTimeOfDayPricing ? DEEPSEEK_PRICING.legacy[priceClass]
+    : isFlash && !currentFlashTariff ? DEEPSEEK_PRICING.augustFlash
+    : DEEPSEEK_PRICING.offPeak[priceClass];
+  const multiplier = hasTimeOfDayPricing && date && isDeepSeekPeak(date, currentFlashTariff)
+    ? DEEPSEEK_PRICING.peakMultiplier : 1;
   return {
     input_uncached: perMillionToToken(row.input_uncached) * multiplier,
     cache_read: perMillionToToken(row.cache_read) * multiplier,
@@ -186,7 +221,7 @@ export function priceFor(billingModel, timestamp = undefined) {
   // account for a plan model if their contract changes elsewhere.
   if (bare.startsWith('zai/')) return { ...CODING_PLAN_PRICE };
   if (bare.startsWith('kimi-for-coding/')) return { ...CODING_PLAN_PRICE };
-  const deepSeekPrice = deepSeekPriceFor(bare, timestamp);
+  const deepSeekPrice = deepSeekPriceFor(String(billingModel), timestamp);
   if (deepSeekPrice) return deepSeekPrice;
   const row = DEFAULT_PRICES[bare];
   // No built-in row carries a cache-write rate — that would silently expire.
@@ -327,6 +362,7 @@ export function logUsage(input = {}) {
       billing_model,
       billing_mode,
       timestamp,
+      directFlashModel: input.directFlashModel,
       // The estimator sees the unnormalized input too, so it independently
       // fails closed if a caller bypasses this write-boundary sanitizer.
       tokens: input.tokens,
@@ -724,8 +760,12 @@ export function estimateCanonicalCost({
   reported_total_source = null,
   usage_source,
   timestamp,
+  directFlashModel,
 } = {}) {
-  const p = priceFor(billing_model, timestamp);
+  // A proven direct route can fall back to its native Flash rate. Keep the
+  // original model key (and its explicit override) for reporting and billing.
+  const p = priceFor(billing_model, timestamp) ??
+    (isDeepSeekFlashModel(directFlashModel) ? priceFor(directFlashModel, timestamp) : null);
   const isCrush = billing_model === 'crush' || usage_source === 'crush';
   const usageMeta = tokens && tokens.__usage_meta;
   const isOpenCode = isOpenCodeUsageSource(usage_source) || isOpenCodeUsageSource(usageMeta?.source);
