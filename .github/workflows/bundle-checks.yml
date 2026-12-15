@@ -100,7 +100,7 @@ jobs:
           const anchor = '      zai:\n        apiKeyEnv: ZAI_API_KEY\n';
           if (!yaml.includes(anchor)) throw new Error('zai provider anchor not found');
           // The marker must be a real YAML node inside llm-pi-ai.config.providers:
-          // dump-config renders provider keys (verified live on dsh 0.1.0-rc.6)
+          // dump-config renders provider keys (verified live on dsh 0.1.2-rc.1)
           // but drops YAML comments and unknown top-level entries.
           fs.writeFileSync(patch, yaml.replace(
             anchor,
@@ -140,7 +140,7 @@ jobs:
           V2=$(ls /tmp/lifecycle/pack/triss-dsh-provider-bundle-*lifecycle*.tgz)
           test -n "$V2"
           # The REAL update path (release contract): add v2 over v1 without remove.
-          # Verified live on dsh 0.1.0-rc.6 × pnpm 9.0.0: `dsh plugin add`
+          # Verified live on dsh 0.1.2-rc.1 × pnpm 9.0.0: `dsh plugin add`
           # forwards to pnpm, which replaces the file: dependency, swaps
           # node_modules, and the effective patch changes in place. (An
           # earlier revision claimed pnpm add is a no-op here and fell back
@@ -218,25 +218,25 @@ jobs:
           # Supply the required peers at the versions verified in the working
           # global anchor; keep the real npx add/remove and route assertions.
           harness_npx_packages=(
-            --package "$RUNNER_TEMP/dsh-0.1.0-rc.6.tgz"
-            --package @deepseek-ai/cordis-plugin-group@1.0.5
-            --package @deepseek-ai/dsh-anonymous-user-id@0.1.0-rc.8
-            --package @deepseek-ai/dsh-atomic-write@0.1.0-rc.8
-            --package @deepseek-ai/dsh-bash-local@0.1.0-rc.8
-            --package @deepseek-ai/dsh-code-runtime@0.1.0-rc.8
-            --package @deepseek-ai/dsh-compaction@0.1.0-rc.8
-            --package @deepseek-ai/dsh-fs@0.1.0-rc.8
-            --package @deepseek-ai/dsh-invariants@0.1.0-rc.8
-            --package @deepseek-ai/dsh-output-retention@0.1.0-rc.8
-            --package @deepseek-ai/dsh-sandbox@0.1.0-rc.8
-            --package @deepseek-ai/dsh-scope@0.1.0-rc.8
-            --package @deepseek-ai/dsh-session-telemetry@0.1.0-rc.8
-            --package @deepseek-ai/dsh-session-title-llm@0.1.0-rc.8
-            --package @deepseek-ai/dsh-shell@0.1.0-rc.8
-            --package @deepseek-ai/dsh-spill@0.1.0-rc.8
-            --package @deepseek-ai/dsh-subagent-in-process-driver@0.1.0-rc.8
-            --package @deepseek-ai/dsh-timeout@0.1.0-rc.8
-            --package @deepseek-ai/dsh-workflow@0.1.0-rc.8
+            --package "$RUNNER_TEMP/dsh-0.1.2-rc.1.tgz"
+            --package @deepseek-ai/cordis-plugin-group@1.2.0
+            --package @deepseek-ai/dsh-anonymous-user-id@0.1.2-rc.1
+            --package @deepseek-ai/dsh-atomic-write@0.1.2-rc.1
+            --package @deepseek-ai/dsh-bash-local@0.1.2-rc.1
+            --package @deepseek-ai/dsh-code-runtime@0.1.2-rc.1
+            --package @deepseek-ai/dsh-compaction@0.1.2-rc.1
+            --package @deepseek-ai/dsh-fs@0.1.2-rc.1
+            --package @deepseek-ai/dsh-invariants@0.1.2-rc.1
+            --package @deepseek-ai/dsh-output-retention@0.1.2-rc.1
+            --package @deepseek-ai/dsh-sandbox@0.1.2-rc.1
+            --package @deepseek-ai/dsh-scope@0.1.2-rc.1
+            --package @deepseek-ai/dsh-session-telemetry@0.1.2-rc.1
+            --package @deepseek-ai/dsh-session-title-llm@0.1.2-rc.1
+            --package @deepseek-ai/dsh-shell@0.1.2-rc.1
+            --package @deepseek-ai/dsh-spill@0.1.2-rc.1
+            --package @deepseek-ai/dsh-subagent-in-process-driver@0.1.2-rc.1
+            --package @deepseek-ai/dsh-timeout@0.1.2-rc.1
+            --package @deepseek-ai/dsh-workflow@0.1.2-rc.1
             --package react@18.3.1
           )
           run_npx_harness() {
