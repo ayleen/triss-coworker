@@ -1,6 +1,6 @@
 {
   "name": "triss-coworker",
-  "version": "0.44.9",
+  "version": "0.44.10",
   "description": "Managed delegation for AI development. Delegate research, code review, and implementation through a local CLI and MCP server.",
   "type": "module",
   "bin": {
@@ -97,14 +97,14 @@
   },
   "packageManager": "npm@11.6.2",
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.12.0",
-    "@hono/node-server": "^2.1.11",
+    "@anthropic-ai/sdk": "^1.21.0",
+    "@hono/node-server": "^2.1.12",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "commander": "^15.1.0",
     "dotenv": "^18.0.10",
-    "hono": "^4.13.19",
+    "hono": "^4.13.27",
     "linkedom": "^0.18.15",
-    "openai": "^7.62.0",
+    "openai": "^7.74.1",
     "picocolors": "^1.1.1",
     "turndown": "^7.2.5"
   },
@@ -112,9 +112,9 @@
     "@deepseek-ai/dsh-app-boot": "^0.1.0-rc.6",
     "@eslint/js": "^10.0.1",
     "c8": "^12.0.0",
-    "eslint": "^10.15.0",
-    "fast-check": "^4.10.3",
-    "globals": "^17.14.0"
+    "eslint": "^10.17.0",
+    "fast-check": "^4.11.0",
+    "globals": "^17.15.0"
   },
   "overrides": {
     "c8": {

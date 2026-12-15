@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.10] — 2026-12-15
+
+### Changed
+
+- Update the Anthropic SDK to 1.21.0 and OpenAI SDK to 7.74.1.
+- Update `@hono/node-server` to 2.1.12 and `hono` to 4.13.27. The CLI and
+  MCP SDK share one compatible Hono 4 installation.
+- Update ESLint to 10.17.0, fast-check to 4.11.0 and globals to 17.15.0.
+- Update GitHub Actions to use setup-node 7.2.0 and CodeQL upload-sarif 4.39.7.
+- Align the companion package `triss-dsh-provider-bundle` at 0.44.10.
+
+### Artifact integrity (0.44.10)
+
+- `triss-dsh-provider-bundle-0.44.10.tgz` — sha256
+  `03639c6b7bb1ecd016d6cf1426c7c7cd0813321b1078cad6ed441ac2ada71c07`
+  — `sha512-W6OBmU0uY4mXonPBqLsMvSKnUGD87wNkVZLV7sd2q5rxCzgf+aSfCvd6EvDnWUkW3GE2Ej20WClm5sj+6+qkgQ==`
+  (computed with npm 11.6.2).
+
 ## [0.44.9] — 2026-12-14
 
 ### Fixed
@@ -2201,7 +2219,8 @@ pre-0.42 release after migration.
 
 - Initial release of `triss-coworker`.
 
-[Unreleased]: https://github.com/ayleen/triss-coworker/compare/v0.44.9...HEAD
+[Unreleased]: https://github.com/ayleen/triss-coworker/compare/v0.44.10...HEAD
+[0.44.10]: https://github.com/ayleen/triss-coworker/compare/v0.44.9...v0.44.10
 [0.44.9]: https://github.com/ayleen/triss-coworker/compare/v0.44.8...v0.44.9
 [0.44.8]: https://github.com/ayleen/triss-coworker/compare/v0.44.7...v0.44.8
 [0.44.7]: https://github.com/ayleen/triss-coworker/compare/v0.44.6...v0.44.7
